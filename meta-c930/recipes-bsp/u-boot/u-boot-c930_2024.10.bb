@@ -1,0 +1,16 @@
+SUMMARY = "C930 S-mode U-Boot from the local pinned source checkout"
+LICENSE = "GPL-2.0-or-later"
+LIC_FILES_CHKSUM = "file://Licenses/README;md5=2ca5f2c35c8cc335f0a19756634782f1"
+require recipes-bsp/u-boot/u-boot.inc
+inherit externalsrc
+EXTERNALSRC = "${C930_UBOOT_SOURCE}"
+EXTERNALSRC_BUILD = "${WORKDIR}/u-boot-build"
+S = "${EXTERNALSRC}"
+PROVIDES += "virtual/bootloader u-boot"
+RPROVIDES:${PN} += "u-boot"
+COMPATIBLE_MACHINE = "c930-virt"
+DEPENDS += "bison-native flex-native bc-native openssl-native gnutls-native"
+OPENEULER_FETCH = "disable"
+DISABLE_OPENEULER_SOURCE_MAP = "1"
+OPENEULER_SRC_URI_REMOVE = ""
+SRC_URI = ""

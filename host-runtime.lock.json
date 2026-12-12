@@ -1,0 +1,68 @@
+{
+  "go": [
+    {
+      "version": "go1.4-bootstrap",
+      "file": "go1.4-bootstrap-20171003.tar.gz",
+      "url": "https://dl.google.com/go/go1.4-bootstrap-20171003.tar.gz",
+      "sha256": "f4ff5b5eb3a3cae1c993723f3eab519c5bae18866b5e5f96fe1102f0cb5c3e52"
+    },
+    {
+      "version": "go1.17.13",
+      "file": "go1.17.13.src.tar.gz",
+      "url": "https://go.dev/dl/go1.17.13.src.tar.gz",
+      "sha256": "a1a48b23afb206f95e7bbaa9b898d965f90826f6f1d1fc0c1d784ada0cd300fd"
+    },
+    {
+      "version": "go1.20.14",
+      "file": "go1.20.14.src.tar.gz",
+      "url": "https://go.dev/dl/go1.20.14.src.tar.gz",
+      "sha256": "1aef321a0e3e38b7e91d2d7eb64040666cabdcc77d383de3c9522d0d69b67f4e"
+    },
+    {
+      "version": "go1.22.12",
+      "file": "go1.22.12.src.tar.gz",
+      "url": "https://go.dev/dl/go1.22.12.src.tar.gz",
+      "sha256": "012a7e1f37f362c0918c1dfa3334458ac2da1628c4b9cf4d9ca02db986e17d71"
+    },
+    {
+      "version": "go1.24.11",
+      "file": "go1.24.11.src.tar.gz",
+      "url": "https://go.dev/dl/go1.24.11.src.tar.gz",
+      "sha256": "ffdf97766a4c4b135cd53809713978e9ee1a943b2c8e28ad221a5429de30e210"
+    }
+  ],
+  "repositories": {
+    "moby": {
+      "url": "https://github.com/moby/moby.git",
+      "commit": "3ef3c07c883be49a2e8097bcf6d2952fce1d70eb"
+    },
+    "docker-cli": {
+      "url": "https://github.com/docker/cli.git",
+      "commit": "9cc6dea35e9a963f281434761c656fba4ac43aed"
+    },
+    "containerd": {
+      "url": "https://github.com/containerd/containerd.git",
+      "commit": "231372a592d826782b1b75017e40c6d83096ae3c"
+    },
+    "runc": {
+      "url": "https://github.com/opencontainers/runc.git",
+      "commit": "391e9b5ad120ee47fa0e5828e1a6bedcde28f7a8"
+    },
+    "libseccomp": {
+      "url": "https://github.com/seccomp/libseccomp.git",
+      "commit": "32e1fbd2a48483f2c94401da967f901ca831b956"
+    },
+    "zsh": {
+      "url": "https://github.com/zsh-users/zsh.git",
+      "commit": "d6bfe888700f47be827e7c6c616284b4c8eadaa0"
+    },
+    "ohmyzsh": {
+      "url": "https://github.com/ohmyzsh/ohmyzsh.git",
+      "commit": "8e3f188f0163b652e8c899bc47aae5ba66cfce45"
+    },
+    "tini": {
+      "url": "https://github.com/krallin/tini.git",
+      "commit": "de40ad007797e0dcd8b7126f27bb87401d224240"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+/work/
+/local.json
+/sync.local.json
+/sync-report.json
+__pycache__/
+*.pyc

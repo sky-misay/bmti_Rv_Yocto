@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "repositories": {
+    "kernel": {
+      "url": "https://github.com/sky-misay/bmti_Rv_Kernel.git",
+      "pins": {
+        "main": "cbbc24a3419334a8cdb4db2b2b50a2cda5558ca3",
+        "c930-single-core": "cb6442584070ad8f2a8943adf41bf84237cdfd1e",
+        "c930-paladin-fastboot": "9f7be44692f84563b7cc607bf1c7c4e8586a976c"
+      }
+    },
+    "uboot": {
+      "url": "https://github.com/sky-misay/bmti_Rv_Uboot.git",
+      "pins": {
+        "main": "cc235f4ddeb5c7b7ee4e2002e322189bc717ad1c",
+        "c930-single-core": "cc235f4ddeb5c7b7ee4e2002e322189bc717ad1c",
+        "c930-paladin-fastboot": "a7d1875705c0a93b1648e2f5cf130f567fcef27d"
+      }
+    },
+    "llvm": {
+      "url": "https://github.com/sky-misay/bmti_Rv_LLVM.git",
+      "pins": {
+        "main": "d90abdcaf30a1a7cd78c9c844ad0e9726179d4d5"
+      }
+    },
+    "poky": {
+      "url": "https://gitee.com/openeuler/yocto-poky.git",
+      "commit": "80ed065315fc8819d481b7dff960a0a172635f07"
+    },
+    "openembedded": {
+      "url": "https://gitee.com/openeuler/yocto-meta-openembedded.git",
+      "commit": "25a149bc0320a1f27a9647f5df440245d438ae8e"
+    },
+    "openeuler": {
+      "url": "https://gitee.com/openeuler/yocto-meta-openeuler.git",
+      "commit": "f42d3104760e85c185c00de2d37f72e6bdaf44c8"
+    },
+    "opensbi": {
+      "kind": "vendored",
+      "path": "components/opensbi",
+      "manifest": "components/opensbi.files.json",
+      "sha256": "d62f970d7751082cd73f5d60c062477c401eca50397c8b7f32a85fadc08c8718",
+      "original_commit": "25e5f84f10ea8a82aae8be7da37ea2e49a04dc7b"
+    }
+  },
+  "binary_sdk_allowed": false,
+  "network_during_build": false
+}
