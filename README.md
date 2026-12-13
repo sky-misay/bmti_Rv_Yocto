@@ -185,17 +185,36 @@ NAS 的新 bare 仓库位于 `Codes/riscv/linux/openeuler/c930-mainline/`。
 
 ```bash
 python3 -m unittest discover -s tests -v
-python3 tests/validate_source_image.py --variant main
-python3 tests/validate_source_image.py --variant single
-python3 tests/validate_source_image.py --variant paladin
+for variant in main single paladin; do
+    python3 tests/validate_source_image.py --variant "$variant" || break
+    python3 tests/validate_console.py --variant "$variant" || break
+done
 ```
 
 `validate_source_image.py` 使用当前工作目录中实际生成的固件、内核和未改动的 initramfs。
 它从目标系统的 /bin/sh 读取发行版、版本、元数据提交、核数和内核标识，验证正常关机，
 并核对 U-Boot 移交的设备树和内存区间。报告保存在 `work/validation/<variant>/`。
+`validate_console.py` 另用默认 init 直启到串口登录，核对 PID 1、root 身份、核数和版本，
+执行关机。串口日志与验证结果在对应目录下的 `console/` 中。
 
 `tests/validate_variants.py` 接受本机已经存在的 openEuler 测试夹具，比较基线、主线、
 单核、未压缩分支的直启与 U-Boot 路径，主线/单核使用带内容校验的 Zstd。它不下载二进制；测试夹具不作为源码构建依赖。
-`tests/validate_uboot_checksum.py` 用故意损坏的 payload 验证 verify=yes 拒绝 CRC 错误、
-verify=no 跳过该可选检查，并且不执行该损坏的 payload。
+`tests/validate_uboot_checksum.py` 用故意损坏的 legacy payload 验证出厂默认值和手动设置的
+`verify=yes`、`verify=no`。只运行 `bootm start`，不会执行损坏的载荷。先构建主线和
+帕拉丁镜像，两组试验共用主线构建的 mkimage。
+
+```bash
+work=${C930_WORK:-"$PWD/work"}
+for variant in main paladin; do
+    images="$work/build-$variant/tmp/deploy/images/c930-virt"
+    expected=yes
+    if [ "$variant" = paladin ]; then expected=no; fi
+    python3 tests/validate_uboot_checksum.py --expect-default "$expected" \
+        --qemu "$work/qemu/current/qemu-system-riscv64" \
+        --firmware "$images/fw_dynamic.bin" --uboot "$images/u-boot.bin" \
+        --mkimage "$work/build-main/tmp/sysroots-components/x86_64/u-boot-tools-native/usr/bin/mkimage" \
+        --output "$work/validation/$variant/checksum" || break
+done
+```
+
 QEMU 时序只作为本机参考；帕拉丁和物理板的速度需要实际环境测量。

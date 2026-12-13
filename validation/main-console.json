@@ -1,0 +1,24 @@
+{
+  "variant": "main",
+  "scope": "QEMU TCG, default init and local serial login",
+  "rootfs": {
+    "name": "c930-image-c930-virt-20261213041358.rootfs.cpio.zst",
+    "bytes": 28123279,
+    "sha256": "592328a9a87a1134279ce3bfaa9d1a7cfb5621840120ebba613e9b80f2922ec5"
+  },
+  "passed": true,
+  "login_seconds": 7.398,
+  "checks": {
+    "root": true,
+    "init": true,
+    "kernel": true,
+    "cpu_count": true,
+    "distro": true,
+    "shutdown": true
+  },
+  "diagnostics": [
+    "[    0.597724] syscon-poweroff: probe of poweroff failed with error -16",
+    "umount: devtmpfs busy - remounted read-only",
+    "umount: can't unmount /: Invalid argument"
+  ]
+}

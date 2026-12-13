@@ -10,6 +10,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libglib2.0-dev libpixman-1-dev zlib1g-dev && locale-gen en_US.UTF-8 \
     && useradd -m -u 1000 -s /bin/bash builder
 ENV LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
+# BitBake checks lz4c. Match the Ubuntu host development headers detected
+# by QEMU and LLVM when reusing the host's local build directories.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    lz4 libgnutls28-dev libtasn1-6-dev libxml2-dev \
+    && rm -rf /var/lib/apt/lists/*
 USER builder
 WORKDIR /home/builder/c930
 ENTRYPOINT ["/bin/bash"]

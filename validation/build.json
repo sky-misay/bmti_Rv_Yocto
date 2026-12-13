@@ -1,0 +1,123 @@
+{
+  "host": "WSL 2 Ubuntu 22.04 x86_64",
+  "kernel_toolchain": "GCC 12.3.0",
+  "variants": {
+    "main": {
+      "tasks": {
+        "image": {
+          "total": 1409,
+          "up_to_date": 1377
+        },
+        "sdk_inputs": {
+          "total": 300,
+          "up_to_date": 300
+        },
+        "sdk_sysroots": {
+          "total": 3,
+          "up_to_date": 0
+        }
+      },
+      "checks": [
+        "C930_QEMU_READY",
+        "LLVM_C930_PASS_PIPELINE_PASS",
+        "LLVM_SOURCE_BUILD_PASS",
+        "gcc C930-C-OK",
+        "gxx C930-CXX-OK",
+        "clang C930-C-OK",
+        "clangxx C930-CXX-OK",
+        "C930_SDK_READY"
+      ]
+    },
+    "single": {
+      "tasks": {
+        "image": {
+          "total": 1409,
+          "up_to_date": 1367
+        },
+        "sdk_inputs": {
+          "total": 300,
+          "up_to_date": 300
+        },
+        "sdk_sysroots": {
+          "total": 3,
+          "up_to_date": 0
+        }
+      },
+      "checks": [
+        "C930_QEMU_READY",
+        "LLVM_C930_PASS_PIPELINE_PASS",
+        "LLVM_SOURCE_BUILD_PASS",
+        "gcc C930-C-OK",
+        "gxx C930-CXX-OK",
+        "clang C930-C-OK",
+        "clangxx C930-CXX-OK",
+        "C930_SDK_READY"
+      ]
+    },
+    "paladin": {
+      "tasks": {
+        "image": {
+          "total": 1397,
+          "up_to_date": 1327
+        },
+        "sdk_inputs": {
+          "total": 300,
+          "up_to_date": 300
+        },
+        "sdk_sysroots": {
+          "total": 3,
+          "up_to_date": 0
+        }
+      },
+      "checks": [
+        "C930_QEMU_READY",
+        "LLVM_C930_PASS_PIPELINE_PASS",
+        "LLVM_SOURCE_BUILD_PASS",
+        "gcc C930-C-OK",
+        "gxx C930-CXX-OK",
+        "clang C930-C-OK",
+        "clangxx C930-CXX-OK",
+        "C930_SDK_READY"
+      ]
+    }
+  },
+  "module": {
+    "target": "net/8021q/8021q.ko",
+    "sha256": "8826053aaff73c090b4a38fdfad660a9fac367f08adc675bd94bf3b5639fe873",
+    "machine": "RISC-V",
+    "recompiled": "net/8021q/vlan.o",
+    "preserved": [
+      "modules.order",
+      "Module.symvers"
+    ]
+  },
+  "sync_tests_passed": 7,
+  "docker": {
+    "network": "none",
+    "reuse_local_build_cache": true,
+    "tasks": {
+      "image": {
+        "total": 1409,
+        "up_to_date": 1409
+      },
+      "sdk_inputs": {
+        "total": 300,
+        "up_to_date": 300
+      },
+      "sdk_sysroots": {
+        "total": 3,
+        "up_to_date": 0
+      }
+    },
+    "checks": [
+      "C930_QEMU_READY",
+      "LLVM_C930_PASS_PIPELINE_PASS",
+      "LLVM_SOURCE_BUILD_PASS",
+      "gcc C930-C-OK",
+      "gxx C930-CXX-OK",
+      "clang C930-C-OK",
+      "clangxx C930-CXX-OK",
+      "C930_SDK_READY"
+    ]
+  }
+}

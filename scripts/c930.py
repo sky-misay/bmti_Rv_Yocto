@@ -55,7 +55,7 @@ def doctor():
         fail('Run the build as a regular user.')
     if str(WORK).startswith('/mnt/') or any(ch.isspace() for ch in str(WORK)):
         fail('C930_WORK must be a Linux filesystem path without whitespace.')
-    required = ('bash', 'gcc', 'g++', 'make', 'git', 'patch', 'tar', 'xz', 'cpio', 'gawk', 'diffstat', 'chrpath', 'socat', 'wget', 'unzip')
+    required = ('bash', 'gcc', 'g++', 'make', 'git', 'patch', 'tar', 'xz', 'zstd', 'lz4c', 'cpio', 'gawk', 'diffstat', 'chrpath', 'socat', 'wget', 'unzip')
     missing = [name for name in required if not shutil.which(name)]
     for module in ('git', 'yaml', 'jinja2', 'pexpect'):
         if subprocess.run([sys.executable, '-c', 'import ' + module], stderr=subprocess.DEVNULL).returncode:
@@ -112,7 +112,7 @@ def fetch(variant, all_packages):
     if all_packages:
         llvm('fetch')
         configure(variant)
-        targets = ['c930-image', 'u-boot-c930', 'opensbi-c930', 'qemu-system-native']
+        targets = ['c930-image', 'u-boot-c930', 'opensbi-c930']
         bitbake(variant, [*targets, '--runall=fetch'], online=True)
         print('SOURCE_CACHE_READY: subsequent build commands disable network access')
 
@@ -204,7 +204,7 @@ def bitbake(variant, args, online=False):
 
 def build(variant, target, module=None):
     configure(variant)
-    targets = {'all': ['c930-image', 'u-boot-c930', 'opensbi-c930', 'qemu-system-native'],
+    targets = {'all': ['c930-image', 'u-boot-c930', 'opensbi-c930'],
                'kernel': ['virtual/kernel'], 'uboot': ['virtual/bootloader'],
                'rootfs': ['c930-image'],
                'opensbi': ['opensbi-c930'],
@@ -221,10 +221,7 @@ def build(variant, target, module=None):
         conf = WORK / ('build-' + variant) / 'conf/module.conf'
         conf.write_text('C930_MODULE_PATH = "' + module + '"\n')
         bitbake(variant, ['-R', str(conf), 'virtual/kernel', '-c', 'c930_module', '-f'])
-    elif target == 'sdk':
-        bitbake(variant, ['gcc-cross-riscv64', 'binutils-cross-riscv64', 'glibc',
-                          'libgcc', 'gcc-runtime', 'linux-libc-headers', '-c', 'populate_sysroot'])
-    elif target not in ('llvm', 'qemu'):
+    elif target not in ('llvm', 'qemu', 'sdk'):
         bitbake(variant, targets[target])
     if target in ('all', 'qemu'):
         run(['bash', ROOT / 'scripts/build-qemu.sh'], env=dict(os.environ, C930_WORK=str(WORK)))
@@ -232,6 +229,9 @@ def build(variant, target, module=None):
         llvm('all')
         llvm('test')
     if target in ('all', 'sdk'):
+        # A cached image may not have staged the development headers yet.
+        bitbake(variant, ['gcc-cross-riscv64', 'binutils-cross-riscv64', 'glibc',
+                          'libgcc', 'gcc-runtime', 'linux-libc-headers', '-c', 'populate_sysroot'])
         bitbake(variant, ['build-sysroots'])
         run(['bash', ROOT / 'scripts/local-sdk.sh', variant], env=dict(os.environ, C930_WORK=str(WORK)))
 

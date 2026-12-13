@@ -1,13 +1,40 @@
 {
-  "yes": {
-    "returncode": 1,
-    "data_crc_rejected": true,
-    "verification_printed": true
+  "main": {
+    "default": {
+      "returncode": 1,
+      "data_crc_rejected": true,
+      "verification_printed": true
+    },
+    "yes": {
+      "returncode": 1,
+      "data_crc_rejected": true,
+      "verification_printed": true
+    },
+    "no": {
+      "returncode": 0,
+      "data_crc_rejected": false,
+      "verification_printed": false
+    },
+    "passed": true,
+    "expected_default": "yes"
   },
-  "no": {
-    "returncode": 0,
-    "data_crc_rejected": false,
-    "verification_printed": false
-  },
-  "passed": true
+  "paladin": {
+    "default": {
+      "returncode": 0,
+      "data_crc_rejected": false,
+      "verification_printed": false
+    },
+    "yes": {
+      "returncode": 1,
+      "data_crc_rejected": true,
+      "verification_printed": true
+    },
+    "no": {
+      "returncode": 0,
+      "data_crc_rejected": false,
+      "verification_printed": false
+    },
+    "passed": true,
+    "expected_default": "no"
+  }
 }

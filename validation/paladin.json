@@ -1,0 +1,85 @@
+{
+  "variant": "paladin",
+  "cpu": "bmti_rv",
+  "cpus": 4,
+  "compression": "none",
+  "scope": "QEMU TCG, unmodified rootfs, rdinit=/bin/sh checks early userspace",
+  "files": {
+    "kernel": {
+      "name": "Image--6.6.36-r0-c930-virt-20261213040918.bin",
+      "bytes": 21877760,
+      "sha256": "f2a8b35e4cdfa76ace65223822d64bc8148bb401c232e698d6dfa1518a32e0ad"
+    },
+    "firmware": {
+      "name": "fw_dynamic.bin",
+      "bytes": 273680,
+      "sha256": "0ab9984deb96aee9b1f49d5e77e77fc61dcaf5ff79b489f0ee537cddbb4b3624"
+    },
+    "uboot": {
+      "name": "u-boot-c930-virt-2024.10-r0.bin",
+      "bytes": 874304,
+      "sha256": "7b1980430466716a18b78d73bdb03c25106caf6a5a8a398e30dcf0d1b34c4ea0"
+    },
+    "rootfs": {
+      "name": "c930-image-c930-virt-20261213040918.rootfs.cpio",
+      "bytes": 51173888,
+      "sha256": "17cb0022b9e6d272a61e9bb2eb5cf5b78330b393eb082db7f5cdc2ade6edf346"
+    }
+  },
+  "direct": {
+    "observed": {
+      "ID": "c930-openeuler",
+      "VERSION_ID": "24.03-lts",
+      "OEE_REVISION": "f42d3104760e85c185c00de2d37f72e6bdaf44c8",
+      "architecture": "riscv64",
+      "kernel_release": "6.6.36-c930-paladin-fastboot",
+      "online_cpus": "0-3",
+      "processor_count": "4"
+    },
+    "checks": {
+      "opensbi": true,
+      "harts": true,
+      "openeuler": true,
+      "metadata": true,
+      "architecture": true,
+      "kernel_variant": true,
+      "cpus": true,
+      "probe": true,
+      "shutdown": true,
+      "no_panic": true
+    },
+    "seconds": 1.367,
+    "returncode": 0,
+    "timed_out": false,
+    "passed": true
+  },
+  "uboot": {
+    "observed": {
+      "ID": "c930-openeuler",
+      "VERSION_ID": "24.03-lts",
+      "OEE_REVISION": "f42d3104760e85c185c00de2d37f72e6bdaf44c8",
+      "architecture": "riscv64",
+      "kernel_release": "6.6.36-c930-paladin-fastboot",
+      "online_cpus": "0-3",
+      "processor_count": "4"
+    },
+    "checks": {
+      "opensbi": true,
+      "harts": true,
+      "openeuler": true,
+      "metadata": true,
+      "architecture": true,
+      "kernel_variant": true,
+      "cpus": true,
+      "probe": true,
+      "shutdown": true,
+      "no_panic": true,
+      "handoff": true
+    },
+    "seconds": 1.82,
+    "returncode": 0,
+    "timed_out": false,
+    "passed": true
+  },
+  "passed": true
+}

@@ -41,9 +41,19 @@ do_c930_module() {
     for f in modules.order Module.symvers; do
         if [ -f ${B}/$f ]; then cp ${B}/$f "$backup/"; fi
     done
-    trap 'for f in modules.order Module.symvers; do if [ -f "$backup/$f" ]; then cp "$backup/$f" ${B}/$f; fi; done' EXIT
     targets=$(sed 's/\.o$/.ko/' "$order")
-    oe_runmake -C ${B} $targets ${KERNEL_EXTRA_ARGS}
+    # BitBake clears its shell EXIT trap on success. Use a subshell so that
+    # the complete module list is restored before returning to the task.
+    (
+        trap 'for f in modules.order Module.symvers; do
+            if [ -f "$backup/$f" ]; then
+                cp "$backup/$f" "${B}/$f" || exit 1
+            else
+                rm -f "${B}/$f" || exit 1
+            fi
+        done' EXIT
+        oe_runmake -C ${B} $targets ${KERNEL_EXTRA_ARGS}
+    )
     for target in $targets; do
         test -s "${B}/$target"
         bbnote "C930_MODULE_READY ${B}/$target"

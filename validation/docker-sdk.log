@@ -8,7 +8,7 @@ test_round_trip_two_computers_and_tags (test_sync.SynchronizationTests) ... ok
 test_temporary_source_is_not_a_push_destination (test_sync.SynchronizationTests) ... ok
 
 ----------------------------------------------------------------------
-Ran 7 tests in 1.678s
+Ran 7 tests in 1.111s
 
 OK
   Machine:                           RISC-V
