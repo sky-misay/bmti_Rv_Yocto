@@ -1,5 +1,9 @@
 {
-  "branches": ["main", "c930-single-core", "c930-paladin-fastboot"],
+  "branches": [
+    "main",
+    "c930-single-core",
+    "c930-paladin-fastboot"
+  ],
   "tags": true,
   "repositories": {
     "kernel": {
@@ -7,7 +11,10 @@
       "endpoints": {
         "github": "https://github.com/sky-misay/bmti_Rv_Kernel.git",
         "forgejo": "http://192.168.5.150:3000/skymisa/bmti_Rv_Kernel.git",
-        "nas": "/mnt/nas-codes/riscv/linux/openeuler/c930-mainline/bmti_Rv_Kernel.git"
+        "nas": {
+          "url": "//192.168.5.150/Codes/riscv/linux/openeuler/c930-mainline/bmti_Rv_Kernel.git",
+          "transport": "windows-smb"
+        }
       }
     },
     "uboot": {
@@ -15,7 +22,10 @@
       "endpoints": {
         "github": "https://github.com/sky-misay/bmti_Rv_Uboot.git",
         "forgejo": "http://192.168.5.150:3000/skymisa/bmti_Rv_Uboot.git",
-        "nas": "/mnt/nas-codes/riscv/linux/openeuler/c930-mainline/bmti_Rv_Uboot.git"
+        "nas": {
+          "url": "//192.168.5.150/Codes/riscv/linux/openeuler/c930-mainline/bmti_Rv_Uboot.git",
+          "transport": "windows-smb"
+        }
       }
     },
     "llvm": {
@@ -23,7 +33,10 @@
       "endpoints": {
         "github": "https://github.com/sky-misay/bmti_Rv_LLVM.git",
         "forgejo": "http://192.168.5.150:3000/skymisa/bmti_Rv_LLVM.git",
-        "nas": "/mnt/nas-codes/riscv/linux/openeuler/c930-mainline/bmti_Rv_LLVM.git"
+        "nas": {
+          "url": "//192.168.5.150/Codes/riscv/linux/openeuler/c930-mainline/bmti_Rv_LLVM.git",
+          "transport": "windows-smb"
+        }
       }
     },
     "yocto": {
@@ -31,7 +44,10 @@
       "endpoints": {
         "github": "https://github.com/sky-misay/bmti_Rv_Yocto.git",
         "forgejo": "http://192.168.5.150:3000/skymisa/bmti_Rv_Yocto.git",
-        "nas": "/mnt/nas-codes/riscv/linux/openeuler/c930-mainline/bmti_Rv_Yocto.git"
+        "nas": {
+          "url": "//192.168.5.150/Codes/riscv/linux/openeuler/c930-mainline/bmti_Rv_Yocto.git",
+          "transport": "windows-smb"
+        }
       }
     }
   }

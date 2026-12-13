@@ -61,7 +61,8 @@ def acquire():
             run(['git', 'init', '--quiet', repo])
         if subprocess.check_output(['git', '-C', str(repo), 'status', '--porcelain'], text=True).strip():
             raise SystemExit('Modified source tree: ' + str(repo))
-        run(['git', '-C', repo, 'fetch', '--depth', '1', entry['url'], entry['commit']])
+        if subprocess.run(['git', '-C', repo, 'cat-file', '-e', entry['commit'] + '^{commit}'], stderr=subprocess.DEVNULL).returncode:
+            run(['git', '-C', repo, 'fetch', '--depth', '1', entry['url'], entry['commit']])
         run(['git', '-C', repo, 'checkout', '--quiet', '--detach', entry['commit']])
     print('HOST_RUNTIME_SOURCE_CACHE_READY')
 
@@ -78,6 +79,15 @@ def build(component):
     env = environment()
     jobs = os.environ.get('JOBS', '4')
     components = ('go', 'libseccomp', 'docker', 'zsh') if component == 'all' else (component,)
+    needs = {'go': (), 'libseccomp': ('libseccomp',), 'zsh': ('zsh', 'ohmyzsh'),
+             'docker': ('moby', 'docker-cli', 'containerd', 'runc', 'tini')}
+    for name in sorted({n for part in components for n in needs[part]}):
+        repo = sources / name
+        if not (repo / '.git').is_dir():
+            raise SystemExit('Missing local source: ' + name + '. Run ./c930 host fetch')
+        head = subprocess.check_output(['git', '-C', repo, 'rev-parse', 'HEAD'], text=True).strip()
+        if head != lock['repositories'][name]['commit'] or subprocess.check_output(['git', '-C', repo, 'status', '--porcelain']):
+            raise SystemExit('Host source differs from lock: ' + name)
     if 'go' in components:
         previous = None
         for entry in lock['go']:
@@ -94,7 +104,10 @@ def build(component):
                 goenv['GOROOT_BOOTSTRAP'] = str(previous)
             else:
                 goenv.pop('GOROOT_BOOTSTRAP', None)
-            if not (src / '.c930-built').exists():
+            stamp = src / '.c930-built'
+            if stamp.exists() and stamp.read_text().strip() != entry['sha256']:
+                raise SystemExit('Unexpected Go build stamp: ' + str(stamp))
+            if not stamp.exists() or not (src / 'bin/go').is_file():
                 run(['bash', './make.bash'], cwd=src / 'src', env=goenv)
                 (src / '.c930-built').write_text(entry['sha256'] + '\n')
             previous = src
@@ -112,8 +125,8 @@ def build(component):
         run(['make', '-j' + jobs], cwd=builddir, env=env)
         run(['make', 'install'], cwd=builddir, env=env)
     if 'docker' in components:
-        if not (PREFIX / 'go/bin/go').exists():
-            raise SystemExit('Build the source Go bootstrap chain first')
+        if not (PREFIX / 'go/bin/go').exists() or not (PREFIX / 'lib/libseccomp.a').is_file():
+            raise SystemExit('Build the source Go bootstrap chain and libseccomp first')
         env['CGO_ENABLED'] = '1'
         commands = (
             ('runc', [], '.', 'runc'),
@@ -128,6 +141,7 @@ def build(component):
             if name == 'runc': tags = ['seccomp']
             buildenv = env.copy()
             flags = ['-mod=vendor']
+            ldflags = []
             if name in ('moby', 'docker-cli'):
                 # Docker 28 explicitly requires GOPATH mode; vendor.mod is metadata only.
                 import_path = 'github.com/docker/' + ('docker' if name == 'moby' else 'cli')
@@ -138,7 +152,9 @@ def build(component):
                 buildenv.update({'GO111MODULE': 'off', 'GOPATH': str(gopath)})
                 flags = []
                 package = import_path + package[1:]
-            run(['go', 'build', *flags, '-trimpath', '-tags=' + ','.join(tags), '-o', PREFIX / 'bin' / executable, package], cwd=sources / name, env=buildenv)
+                version_package = 'github.com/docker/docker/dockerversion' if name == 'moby' else 'github.com/docker/cli/cli/version'
+                ldflags = ['-ldflags=-X ' + version_package + '.Version=28.5.2 -X ' + version_package + '.GitCommit=' + lock['repositories'][name]['commit'][:12]]
+            run(['go', 'build', *flags, *ldflags, '-trimpath', '-tags=' + ','.join(tags), '-o', PREFIX / 'bin' / executable, package], cwd=sources / name, env=buildenv)
         tini = WORK / 'build/tini'
         run(['cmake', '-S', sources / 'tini', '-B', tini, '-DCMAKE_BUILD_TYPE=Release', '-DBUILD_TESTING=OFF'], env=env)
         run(['cmake', '--build', tini, '-j' + jobs], env=env)

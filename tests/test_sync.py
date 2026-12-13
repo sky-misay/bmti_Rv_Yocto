@@ -1,4 +1,3 @@
-import importlib.util
 import json
 from pathlib import Path
 import subprocess
@@ -73,6 +72,28 @@ class SynchronizationTests(unittest.TestCase):
         result = self.sync('--apply', check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual((self.pc1 / 'content').read_text(), 'uncommitted')
+
+    def test_temporary_source_is_not_a_push_destination(self):
+        self.sync('--apply')
+        run('git', 'clone', '-q', '-b', 'main', self.nas, self.pc2)
+        new = self.commit(self.pc2, 'upstream change')
+        # A normal remote would also receive the new local-only tag.
+        run('git', 'tag', 'local-only', cwd=self.pc1)
+        self.sync('--repo', 'kernel', '--source-url', self.pc2, '--apply')
+        self.assertEqual(self.oid(self.nas), new)
+        self.assertEqual(self.oid(self.forgejo), new)
+        self.assertEqual(run('git', 'tag', '-l', 'local-only', cwd=self.pc2).stdout, '')
+        self.assertEqual(self.oid(self.nas, 'local-only'), self.oid(self.forgejo, 'local-only'))
+
+    def test_new_pc_can_initialize_from_shared_endpoints(self):
+        self.sync('--apply')
+        config = json.loads(self.config.read_text())
+        config['repositories']['kernel']['path'] = str(self.pc2)
+        self.config.write_text(json.dumps(config))
+        self.sync('--init', '--apply')
+        self.assertEqual((self.pc2 / 'content').read_text(), 'initial')
+        self.assertEqual(run('git', 'rev-parse', 'HEAD', cwd=self.pc2).stdout.strip(), self.oid(self.nas))
+        self.assertEqual(run('git', 'status', '--porcelain', cwd=self.pc2).stdout, '')
 
     def test_conflicting_tag_stops_before_any_publication(self):
         self.sync('--apply')

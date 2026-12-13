@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Pinned source acquisition followed by offline C930 builds on Ubuntu 22.04."""
 import argparse
+import fcntl
 import hashlib
 import json
 import os
@@ -65,7 +66,12 @@ def doctor():
     if missing:
         fail('Missing base tools: ' + ', '.join(missing) + '. See scripts/install-host-base.sh.')
     WORK.mkdir(parents=True, exist_ok=True)
-    virt = subprocess.run(['systemd-detect-virt'], text=True, stdout=subprocess.PIPE, check=False).stdout.strip()
+    if Path('/.dockerenv').exists():
+        virt = 'docker'
+    elif shutil.which('systemd-detect-virt'):
+        virt = subprocess.run(['systemd-detect-virt'], text=True, stdout=subprocess.PIPE, check=False).stdout.strip()
+    else:
+        virt = 'unknown'
     report = {'host': release, 'virtualization': virt, 'work': str(WORK), 'checked_at': time.strftime('%Y-%m-%dT%H:%M:%S%z'), 'passed': True}
     (WORK / 'host-report.json').write_text(json.dumps(report, indent=2) + '\n')
     print('HOST_OK', virt)
@@ -89,6 +95,14 @@ def fetch_repo(name, entry):
     run(['git', '-C', destination, 'checkout', '--quiet', '--detach', pin])
     return {'commits': pins, 'url': entry['url']}
 
+def llvm(action):
+    # Share the standalone source build and its CMake cache across all images.
+    env = os.environ.copy()
+    env.setdefault('LLVM_WORK', str((WORK / 'llvm').resolve()))
+    package = json.loads((source('llvm') / 'sources.lock.json').read_text())
+    env.setdefault('LLVM_ARCHIVE', str(WORK / 'downloads' / package['archive']))
+    run(['bash', source('llvm') / 'build.sh', action], env=env)
+
 def fetch(variant, all_packages):
     WORK.mkdir(parents=True, exist_ok=True)
     materialized = {}
@@ -96,8 +110,10 @@ def fetch(variant, all_packages):
         materialized[name] = fetch_repo(name, entry)
     (WORK / 'materialized-sources.json').write_text(json.dumps(materialized, indent=2) + '\n')
     if all_packages:
+        llvm('fetch')
         configure(variant)
-        bitbake(variant, ['c930-image', 'c930-llvm-native', '--runall=fetch'], online=True)
+        targets = ['c930-image', 'u-boot-c930', 'opensbi-c930', 'qemu-system-native']
+        bitbake(variant, [*targets, '--runall=fetch'], online=True)
         print('SOURCE_CACHE_READY: subsequent build commands disable network access')
 
 def configure(variant):
@@ -132,13 +148,14 @@ def configure(variant):
             fail('Missing layer: ' + str(layer))
     (conf / 'bblayers.conf').write_text('POKY_BBLAYERS_CONF_VERSION = "2"\nBBPATH = "${TOPDIR}"\nBBFILES ?= ""\nBBLAYERS = "' + ' '.join(map(str, layers)) + '"\n')
     jobs = max(1, min(int(os.environ.get('JOBS', '4')), os.cpu_count() or 4))
+    # BitBake runs multiple recipes at once, each with its own make job pool.
+    tasks = max(1, min(int(os.environ.get('C930_TASKS', '4')), jobs))
     local = f'''CONF_VERSION = "2"
 MACHINE = "c930-virt"
 DISTRO = "c930-openeuler"
 C930_VARIANT = "{variant}"
 C930_KERNEL_SOURCE = "{source('kernel')}"
 C930_UBOOT_SOURCE = "{source('uboot')}"
-C930_LLVM_SOURCE = "{source('llvm')}"
 C930_OPENSBI_SOURCE = "{source('opensbi')}"
 OPENEULER_SP_DIR = "{WORK / 'openeuler-sources'}"
 MANIFEST_DIR = "{source('openeuler') / '.oebuild/manifest.yaml'}"
@@ -152,10 +169,12 @@ TCMODE-CRYPT = "libxcrypt"
 GCCVERSION = "12.3%"
 GLIBCVERSION = "2.38"
 OPENEULER_PREBUILT_TOOLS_ENABLE = "no"
+OPENEULER_NATIVESDK_SYSROOT = ""
+EXTERNAL_TOOLCHAIN = ""
 INHERIT:remove = "uninative"
 INHERIT += "c930-source-only"
 BB_NO_NETWORK = "1"
-BB_NUMBER_THREADS = "{jobs}"
+BB_NUMBER_THREADS = "{tasks}"
 PARALLEL_MAKE = "-j{jobs}"
 CONNECTIVITY_CHECK_URIS = ""
 PACKAGE_CLASSES = "package_ipk"
@@ -164,6 +183,8 @@ PREFERRED_PROVIDER_virtual/bootloader = "u-boot-c930"
 PREFERRED_PROVIDER_virtual/libc = "glibc"
 PREFERRED_PROVIDER_u-boot = "u-boot-c930"
 PREFERRED_PROVIDER_opensbi = "opensbi-c930"
+PREFERRED_PROVIDER_python3-native = "python3-native"
+PREFERRED_VERSION_python3-native = "3.10.9"
 PREFERRED_PROVIDER_linux-libc-headers = "linux-libc-headers"
 SOURCE_DATE_EPOCH = "1797033600"
 BB_DANGLINGAPPENDS_WARNONLY = "1"
@@ -183,28 +204,55 @@ def bitbake(variant, args, online=False):
 
 def build(variant, target, module=None):
     configure(variant)
-    targets = {'all': ['c930-image', 'c930-llvm-native'], 'kernel': ['virtual/kernel'], 'uboot': ['virtual/bootloader'], 'rootfs': ['c930-image'], 'sdk': ['c930-image', '-c', 'populate_sdk'], 'llvm': ['c930-llvm-native'], 'qemu': ['qemu-system-native'], 'modules': ['virtual/kernel', '-c', 'compile', '-f']}
+    targets = {'all': ['c930-image', 'u-boot-c930', 'opensbi-c930', 'qemu-system-native'],
+               'kernel': ['virtual/kernel'], 'uboot': ['virtual/bootloader'],
+               'rootfs': ['c930-image'],
+               'opensbi': ['opensbi-c930'],
+               'modules': ['virtual/kernel', '-c', 'compile_kernelmodules', '-f']}
+    if module and target != 'modules':
+        fail('--module applies only to build modules')
     if target == 'modules' and module:
         # A single kernel subtree is compiled through an explicit recipe task.
-        if not re.fullmatch(r'[A-Za-z0-9_./-]+', module) or '..' in Path(module).parts or module.startswith('/'):
-            fail('Module must be a relative kernel subtree, e.g. drivers/virtio')
+        if not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)*', module):
+            fail('Module must be a relative kernel subtree, e.g. net/8021q')
+        subtree = (source('kernel') / module).resolve()
+        if not subtree.is_relative_to(source('kernel').resolve()) or not (subtree / 'Makefile').is_file():
+            fail('Missing kernel module subtree: ' + module)
         conf = WORK / ('build-' + variant) / 'conf/module.conf'
         conf.write_text('C930_MODULE_PATH = "' + module + '"\n')
         bitbake(variant, ['-R', str(conf), 'virtual/kernel', '-c', 'c930_module', '-f'])
-    else:
+    elif target == 'sdk':
+        bitbake(variant, ['gcc-cross-riscv64', 'binutils-cross-riscv64', 'glibc',
+                          'libgcc', 'gcc-runtime', 'linux-libc-headers', '-c', 'populate_sysroot'])
+    elif target not in ('llvm', 'qemu'):
         bitbake(variant, targets[target])
+    if target in ('all', 'qemu'):
+        run(['bash', ROOT / 'scripts/build-qemu.sh'], env=dict(os.environ, C930_WORK=str(WORK)))
+    if target in ('all', 'llvm'):
+        llvm('all')
+        llvm('test')
+    if target in ('all', 'sdk'):
+        bitbake(variant, ['build-sysroots'])
+        run(['bash', ROOT / 'scripts/local-sdk.sh', variant], env=dict(os.environ, C930_WORK=str(WORK)))
 
 def main():
+    os.environ.setdefault('C930_HOST_WORK', str((WORK / 'host-runtime').resolve()))
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
     sub.add_parser('doctor')
+    setup_parser = sub.add_parser('setup', help='prepare source-built host tools and the image source cache')
+    setup_parser.add_argument('--base-tools', action='store_true', help='install only the basic Ubuntu bootstrap tools')
+    setup_parser.add_argument('--activate', action='store_true', help='install the source-built Docker service')
+    host_parser = sub.add_parser('host', help='source Docker and zsh build control')
+    host_parser.add_argument('action', choices=('fetch', 'build'))
+    host_parser.add_argument('component', nargs='?', choices=('all', 'go', 'libseccomp', 'docker', 'zsh'), default='all')
     fetch_parser = sub.add_parser('fetch', help='only command allowed to download source packages')
     fetch_parser.add_argument('--all', action='store_true', help='populate the complete image source cache')
     fetch_parser.add_argument('--variant', choices=BRANCHES, default='main')
     configure_parser = sub.add_parser('configure')
     configure_parser.add_argument('--variant', choices=BRANCHES, default='main')
     build_parser = sub.add_parser('build')
-    build_parser.add_argument('target', choices=('all', 'kernel', 'uboot', 'rootfs', 'sdk', 'llvm', 'qemu', 'modules'))
+    build_parser.add_argument('target', choices=('all', 'kernel', 'uboot', 'opensbi', 'rootfs', 'sdk', 'llvm', 'qemu', 'modules'))
     build_parser.add_argument('--variant', choices=BRANCHES, default='main')
     build_parser.add_argument('--module')
     sub.add_parser('sync', add_help=False)
@@ -213,7 +261,25 @@ def main():
         os.execv(sys.executable, [sys.executable, str(ROOT / 'scripts/sync.py'), *extra])
     if extra:
         parser.error('unrecognized arguments: ' + ' '.join(extra))
-    if args.command == 'doctor': doctor()
+    # Variants share source checkouts. Lock before fetch/configure can change HEAD.
+    if args.command in ('setup', 'fetch', 'configure', 'build'):
+        if os.geteuid() == 0:
+            fail('Run the build as a regular user.')
+        WORK.mkdir(parents=True, exist_ok=True)
+        workspace_lock = (WORK / '.c930-build.lock').open('a')
+        try:
+            fcntl.flock(workspace_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            fail('Another command is using the C930 sources in ' + str(WORK))
+    if args.command == 'setup':
+        if args.base_tools: run(['bash', ROOT / 'scripts/install-host-base.sh'])
+        doctor()
+        run([sys.executable, ROOT / 'scripts/host-runtime.py', 'fetch'])
+        run([sys.executable, ROOT / 'scripts/host-runtime.py', 'build', 'all'])
+        if args.activate: run(['bash', ROOT / 'scripts/activate-host-runtime.sh'])
+        fetch('main', True)
+    elif args.command == 'host': run([sys.executable, ROOT / 'scripts/host-runtime.py', args.action, args.component])
+    elif args.command == 'doctor': doctor()
     elif args.command == 'fetch': fetch(args.variant, args.all)
     elif args.command == 'configure': configure(args.variant)
     elif args.command == 'build': build(args.variant, args.target, args.module)

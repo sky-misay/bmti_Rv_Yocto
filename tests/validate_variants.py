@@ -26,7 +26,7 @@ def main():
         with rootfs.open('wb') as stream:
             subprocess.run(['xz', '-dc', str(fixture / 'out/virt/rootfs.cpio.xz')], stdout=stream, check=True)
     reports = {}
-    for name, branch, cpus, compressed in (('baseline', None, 4, True), ('main', 'main', 4, True), ('single', 'c930-single-core', 1, True), ('paladin', 'c930-paladin-fastboot', 4, False)):
+    for name, branch, cpus, compression in (('baseline', None, 4, 'xz'), ('main', 'main', 4, 'zst'), ('single', 'c930-single-core', 1, 'zst'), ('paladin', 'c930-paladin-fastboot', 4, 'none')):
         directory = output / name
         directory.mkdir(exist_ok=True)
         raw = directory / 'rootfs.cpio'
@@ -39,10 +39,13 @@ def main():
             (stage / 'bmti-init').chmod(0o755)
             with raw.open('ab') as stream:
                 subprocess.run(['cpio', '-o', '-H', 'newc', '--quiet', '--owner=0:0'], input=b'bmti-init\n', cwd=stage, stdout=stream, check=True)
-        image = directory / 'rootfs.cpio.xz' if compressed else raw
-        if compressed:
+        compressed = compression != 'none'
+        image = directory / ('rootfs.cpio.' + compression) if compressed else raw
+        if compression == 'xz':
             with image.open('wb') as stream:
                 subprocess.run(['xz', '-1', '--check=crc32', '-c', str(raw)], stdout=stream, check=True)
+        elif compression == 'zst':
+            subprocess.run(['zstd', '-q', '-1', '--check', '-f', str(raw), '-o', str(image)], check=True)
         kernel = fixture / 'out/virt/Image' if branch is None else root / ('out/kernel-' + branch) / 'arch/riscv/boot/Image'
         command = [str(qemu), '-M', 'virt', '-cpu', 'bmti_rv', '-smp', str(cpus), '-m', '2048M', '-nographic', '-monitor', 'none', '-no-reboot', '-nic', 'none', '-bios', str(firmware), '-kernel', str(kernel), '-initrd', str(image), '-append', 'console=ttyS0 earlycon=sbi rdinit=/bmti-init bmti.autotest=1']
         start = time.monotonic()
@@ -51,7 +54,7 @@ def main():
         log = result.stdout.decode('utf-8', errors='replace')
         (directory / 'direct.log').write_text(log)
         expected = '0' if cpus == 1 else '0-3'
-        record = {'passed': result.returncode == 0 and 'BMTI_RV_OPENEULER_VALIDATION_PASS' in log and ('online_cpus=' + expected) in log and 'Kernel panic' not in log, 'seconds': seconds, 'returncode': result.returncode, 'cpus': cpus, 'compressed_initramfs': compressed, 'kernel_bytes': kernel.stat().st_size, 'initramfs_bytes': image.stat().st_size, 'scope': 'QEMU TCG; no Paladin or physical board timing claim'}
+        record = {'passed': result.returncode == 0 and 'BMTI_RV_OPENEULER_VALIDATION_PASS' in log and ('online_cpus=' + expected) in log and 'Kernel panic' not in log, 'seconds': seconds, 'returncode': result.returncode, 'cpus': cpus, 'compressed_initramfs': compressed, 'compression': compression, 'kernel_bytes': kernel.stat().st_size, 'initramfs_bytes': image.stat().st_size, 'scope': 'QEMU TCG; no Paladin or physical board timing claim'}
         (directory / 'direct.json').write_text(json.dumps(record, indent=2) + '\n')
         reports[name] = {'direct': record}
         print(name, 'direct', json.dumps(record), flush=True)

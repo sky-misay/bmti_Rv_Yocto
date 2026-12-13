@@ -1,6 +1,8 @@
-/work/
+/work
 /local.json
 /sync.local.json
 /sync-report.json
+/components/opensbi/oe-logs
+/components/opensbi/oe-workdir
 __pycache__/
 *.pyc

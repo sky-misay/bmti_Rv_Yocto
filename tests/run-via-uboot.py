@@ -166,7 +166,7 @@ cmd = [str(args.qemu), '-M', 'virt', '-cpu', 'bmti_rv', '-smp', str(args.cpus), 
        '-kernel', str(args.uboot),
        '-device', f'loader,file={args.kernel},addr=0x{kernel_addr:x},force-raw=on',
        '-device', f'loader,file={args.initrd},addr=0x{initrd_addr:x},force-raw=on',
-       '-netdev', 'user,id=net0', '-device', 'virtio-net-device,netdev=net0',
+       '-nic', 'none',
        '-qmp', f'unix:{qmp_path},server=on,wait=off']
 result = {'command': cmd, 'uboot_commands': commands, 'bootargs': bootargs,
           'memory_ranges': {k: [f'0x{x:x}' for x in v] for k, v in ranges.items()},

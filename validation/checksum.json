@@ -1,0 +1,13 @@
+{
+  "yes": {
+    "returncode": 1,
+    "data_crc_rejected": true,
+    "verification_printed": true
+  },
+  "no": {
+    "returncode": 0,
+    "data_crc_rejected": false,
+    "verification_printed": false
+  },
+  "passed": true
+}

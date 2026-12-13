@@ -1,0 +1,72 @@
+{
+  "baseline": {
+    "direct": {
+      "passed": true,
+      "seconds": 39.541,
+      "returncode": 0,
+      "cpus": 4,
+      "compressed_initramfs": true,
+      "compression": "xz",
+      "kernel_bytes": 22062080,
+      "initramfs_bytes": 152269492,
+      "scope": "QEMU TCG; no Paladin or physical board timing claim"
+    }
+  },
+  "main": {
+    "direct": {
+      "passed": true,
+      "seconds": 16.785,
+      "returncode": 0,
+      "cpus": 4,
+      "compressed_initramfs": true,
+      "compression": "zst",
+      "kernel_bytes": 21877760,
+      "initramfs_bytes": 177017016,
+      "scope": "QEMU TCG; no Paladin or physical board timing claim"
+    },
+    "uboot": {
+      "passed": true,
+      "seconds": 17.05,
+      "returncode": 0,
+      "fdt_initrd_ranges_passed": true
+    }
+  },
+  "single": {
+    "direct": {
+      "passed": true,
+      "seconds": 16.51,
+      "returncode": 0,
+      "cpus": 1,
+      "compressed_initramfs": true,
+      "compression": "zst",
+      "kernel_bytes": 19784704,
+      "initramfs_bytes": 177017014,
+      "scope": "QEMU TCG; no Paladin or physical board timing claim"
+    },
+    "uboot": {
+      "passed": true,
+      "seconds": 16.46,
+      "returncode": 0,
+      "fdt_initrd_ranges_passed": true
+    }
+  },
+  "paladin": {
+    "direct": {
+      "passed": true,
+      "seconds": 3.449,
+      "returncode": 0,
+      "cpus": 4,
+      "compressed_initramfs": false,
+      "compression": "none",
+      "kernel_bytes": 21877760,
+      "initramfs_bytes": 323899904,
+      "scope": "QEMU TCG; no Paladin or physical board timing claim"
+    },
+    "uboot": {
+      "passed": true,
+      "seconds": 4.07,
+      "returncode": 0,
+      "fdt_initrd_ranges_passed": true
+    }
+  }
+}

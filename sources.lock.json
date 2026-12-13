@@ -20,7 +20,7 @@
     "llvm": {
       "url": "https://github.com/sky-misay/bmti_Rv_LLVM.git",
       "pins": {
-        "main": "d90abdcaf30a1a7cd78c9c844ad0e9726179d4d5"
+        "main": "c55bcd17e8feffef8f0c134381b5048c1e015380"
       }
     },
     "poky": {
@@ -41,6 +41,34 @@
       "manifest": "components/opensbi.files.json",
       "sha256": "d62f970d7751082cd73f5d60c062477c401eca50397c8b7f32a85fadc08c8718",
       "original_commit": "25e5f84f10ea8a82aae8be7da37ea2e49a04dc7b"
+    },
+    "qemu": {
+      "url": "https://github.com/XUANTIE-RV/qemu.git",
+      "commit": "0258f62b9436e72a8d6710f924ff09b6e54d4abf"
+    },
+    "qemu-meson": {
+      "url": "https://github.com/mesonbuild/meson.git",
+      "commit": "84e437179da05db10aa2457322c54f4ec8be61f1"
+    },
+    "qemu-tomli": {
+      "url": "https://github.com/hukkin/tomli.git",
+      "commit": "36ef51d6a5a55e0eca077b58695390d041061bd4"
+    },
+    "qemu-berkeley-softfloat-3": {
+      "url": "https://github.com/qemu/berkeley-softfloat-3.git",
+      "commit": "b64af41c3276f97f0e181920400ee056b9c88037"
+    },
+    "qemu-berkeley-testfloat-3": {
+      "url": "https://github.com/qemu/berkeley-testfloat-3.git",
+      "commit": "e7af9751d9f9fd3b47911f51a5cfd08af256a9ab"
+    },
+    "qemu-dtc": {
+      "url": "https://github.com/qemu/dtc.git",
+      "commit": "b6910bec11614980a21e46fbccc35934b671bd81"
+    },
+    "qemu-keycodemapdb": {
+      "url": "https://github.com/qemu/keycodemapdb.git",
+      "commit": "f5772a62ec52591ff6870b7e8ef32482371f22c6"
     }
   },
   "binary_sdk_allowed": false,

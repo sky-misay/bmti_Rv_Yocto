@@ -23,7 +23,7 @@ def git(repo, *args, check=True):
     return process
 
 def safe_url(value):
-    if value.startswith('-') or '\n' in value or '\r' in value:
+    if not value or value.startswith('-') or '\n' in value or '\r' in value or re.match(r'^[\w+-]+::', value):
         raise Conflict('Invalid endpoint')
     parsed = urlsplit(value)
     if parsed.scheme in ('http', 'https') and (parsed.username or parsed.password):
@@ -121,6 +121,9 @@ def apply_plan(plan):
     # Push only fast-forward updates. Git rechecks remote races, including an atomic per-endpoint update.
     for name, url in plan['endpoints'].items():
         endpoint = url if isinstance(url, dict) else {'url': url}
+        if endpoint.get('read_only'):
+            print('SYNC_SOURCE_READ_ONLY', repo.name, name, flush=True)
+            continue
         flags = transport_flags(endpoint, 'receive-pack')
         refspecs = [oid + ':' + ref for ref, oid in plan['desired'].items() if plan['observed'][name].get(ref) != oid]
         if refspecs:
@@ -142,11 +145,14 @@ def main():
     parser.add_argument('--source', help='preferred source endpoint name; still refuses to overwrite newer work')
     parser.add_argument('--source-url', help='one temporary upstream URL; requires --repo')
     parser.add_argument('--apply', action='store_true', help='default is a read-only plan')
+    parser.add_argument('--init', action='store_true', help='with --apply, initialize missing local checkouts on a new computer')
     args = parser.parse_args()
     config = json.loads(args.config.read_text())
     entries = config['repositories']
     if args.source_url and not args.repo:
         parser.error('--source-url requires --repo')
+    if args.init and not args.apply:
+        parser.error('--init creates working directories and requires --apply')
     if args.repo:
         if args.repo not in entries:
             parser.error('unknown repository')
@@ -155,9 +161,18 @@ def main():
     with contextlib.ExitStack() as locks:
         for name, entry in entries.items():
             repo = Path(os.path.expandvars(entry['path'])).expanduser().resolve()
+            if not (repo / '.git').exists():
+                if not args.init:
+                    raise Conflict('Expected a Git checkout at ' + str(repo) + '. For a new PC use --init --apply.')
+                repo.mkdir(parents=True, exist_ok=True)
+                if any(repo.iterdir()):
+                    raise Conflict('Cannot initialize a nonempty directory: ' + str(repo))
+                git(repo, 'init', '--quiet', '-b', 'main')
+            if Path(git(repo, 'rev-parse', '--show-toplevel').stdout.strip()).resolve() != repo:
+                raise Conflict('Not the root of a working tree: ' + str(repo))
             endpoints = dict(entry['endpoints'])
             if args.source_url:
-                endpoints['upstream'] = safe_url(args.source_url)
+                endpoints['upstream'] = {'url': safe_url(args.source_url), 'read_only': True}
             preferred = 'upstream' if args.source_url else args.source
             if preferred and preferred not in endpoints and preferred != 'local':
                 parser.error('preferred source is not configured: ' + preferred)

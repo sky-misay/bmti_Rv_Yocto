@@ -1,0 +1,49 @@
+Support the OE interpreter override with installer 0.6.0.
+
+Based on Ross Burton's OpenEmbedded interpreter.patch.
+Upstream-Status: Inappropriate [OE cross-build integration]
+Signed-off-by: NoName <noname@users.noreply.github.com>
+
+--- a/src/installer/__main__.py
++++ b/src/installer/__main__.py
+@@ -23,6 +23,7 @@
+         type=str,
+         help="destination directory (prefix to prepend to each file)",
+     )
++    parser.add_argument("--interpreter", "-i", type=str, default=sys.executable)
+     parser.add_argument(
+         "--prefix",
+         "-p",
+@@ -86,7 +87,7 @@
+     with WheelFile.open(args.wheel) as source:
+         destination = SchemeDictionaryDestination(
+             scheme_dict=_get_scheme_dict(source.distribution, prefix=args.prefix),
+-            interpreter=sys.executable,
++            interpreter=args.interpreter,
+             script_kind=get_launcher_kind(),
+             bytecode_optimization_levels=bytecode_levels,
+             destdir=args.destdir,
+--- a/src/installer/scripts.py
++++ b/src/installer/scripts.py
+@@ -59,20 +59,8 @@
+     https://bitbucket.org/pypa/distlib/src/58cd5c6/distlib/scripts.py#lines-124
+     """
+     executable_bytes = executable.encode("utf-8")
+-    if forlauncher:  # The launcher can just use the command as-is.
+-        return b"#!" + executable_bytes
+-    if _is_executable_simple(executable_bytes):
+-        return b"#!" + executable_bytes
++    return b"#!" + executable_bytes
+ 
+-    # Shebang support for an executable with a space in it is under-specified
+-    # and platform-dependent, so we use a clever hack to generate a script to
+-    # run in ``/bin/sh`` that should work on all reasonably modern platforms.
+-    # Read the following message to understand how the hack works:
+-    # https://github.com/pradyunsg/installer/pull/4#issuecomment-623668717
+-
+-    quoted = shlex.quote(executable).encode("utf-8")
+-    # I don't understand a lick what this is trying to do.
+-    return b"#!/bin/sh\n'''exec' " + quoted + b' "$0" "$@"\n' + b"' '''"
+ 
+ 
+ class InvalidScript(ValueError):
